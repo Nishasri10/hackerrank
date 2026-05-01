@@ -1,0 +1,1006 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Support Triage Agent | Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            overflow-x: hidden;
+        }
+
+        /* App Container */
+        .app-container {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: 260px;
+            background: rgba(26, 32, 44, 0.95);
+            backdrop-filter: blur(10px);
+            color: white;
+            display: flex;
+            flex-direction: column;
+            position: fixed;
+            height: 100vh;
+            z-index: 100;
+        }
+
+        /* Logo */
+        .logo-section {
+            padding: 30px 20px;
+            text-align: center;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .logo-icon {
+            width: 50px;
+            height: 50px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 12px;
+        }
+
+        .logo-icon i {
+            font-size: 28px;
+        }
+
+        .logo-text {
+            font-size: 20px;
+            font-weight: 700;
+        }
+
+        .logo-text span {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        .logo-subtitle {
+            font-size: 11px;
+            opacity: 0.6;
+            margin-top: 4px;
+        }
+
+        /* Company Tags */
+        .company-tags {
+            display: flex;
+            gap: 8px;
+            padding: 20px;
+            justify-content: center;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .tag {
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .tag.hackerrank { background: #2ec866; }
+        .tag.claude { background: #7c3aed; }
+        .tag.visa { background: #1a1f71; }
+
+        /* Navigation */
+        .sidebar-nav {
+            flex: 1;
+            padding: 20px 0;
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 20px;
+            color: rgba(255,255,255,0.7);
+            transition: all 0.3s ease;
+            cursor: pointer;
+            margin: 4px 0;
+        }
+
+        .nav-item:hover, .nav-item.active {
+            background: rgba(255,255,255,0.1);
+            color: white;
+            border-left: 3px solid #667eea;
+        }
+
+        .nav-item i {
+            width: 20px;
+            font-size: 16px;
+        }
+
+        .nav-item span {
+            font-size: 14px;
+        }
+
+        /* Sidebar Footer */
+        .sidebar-footer {
+            padding: 20px;
+            border-top: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 12px;
+            font-size: 12px;
+        }
+
+        .status-indicator i {
+            font-size: 8px;
+            color: #48bb78;
+            animation: pulse 2s infinite;
+        }
+
+        .stats-mini {
+            text-align: center;
+            padding: 10px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 8px;
+        }
+
+        .stats-mini div {
+            font-size: 20px;
+            font-weight: bold;
+        }
+
+        .stats-mini span {
+            font-size: 10px;
+            opacity: 0.7;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        /* Main Content */
+        .main-content {
+            flex: 1;
+            margin-left: 260px;
+            background: #f7fafc;
+            min-height: 100vh;
+        }
+
+        /* Header */
+        .main-header {
+            background: white;
+            padding: 16px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            position: sticky;
+            top: 0;
+            z-index: 50;
+        }
+
+        .header-left h2 {
+            font-size: 22px;
+            font-weight: 600;
+            color: #1a202c;
+        }
+
+        .header-right {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+
+        .export-btn, .upload-csv-btn {
+            background: none;
+            border: none;
+            font-size: 14px;
+            cursor: pointer;
+            color: #718096;
+            transition: all 0.3s ease;
+            padding: 8px 16px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .export-btn:hover {
+            background: #f7fafc;
+            color: #667eea;
+        }
+
+        .upload-csv-btn {
+            background: #667eea;
+            color: white;
+        }
+
+        .upload-csv-btn:hover {
+            background: #5a67d8;
+        }
+
+        /* Views */
+        .view {
+            display: none;
+            padding: 24px 30px;
+            animation: fadeIn 0.4s ease;
+        }
+
+        .view.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Stats Grid */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+            transition: transform 0.2s, box-shadow 0.2s;
+            cursor: pointer;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+
+        .stat-icon {
+            width: 52px;
+            height: 52px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            color: white;
+        }
+
+        .stat-info h3 {
+            font-size: 13px;
+            color: #718096;
+            margin-bottom: 6px;
+            font-weight: 500;
+        }
+
+        .stat-value {
+            font-size: 28px;
+            font-weight: 700;
+            color: #1a202c;
+        }
+
+        .stat-info span {
+            font-size: 11px;
+            color: #48bb78;
+        }
+
+        /* Section Header */
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+        .section-header h3 {
+            font-size: 16px;
+            font-weight: 600;
+            color: #1a202c;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .view-all-btn {
+            background: none;
+            border: none;
+            color: #667eea;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 500;
+            padding: 6px 12px;
+            border-radius: 6px;
+            transition: background 0.2s;
+        }
+
+        .view-all-btn:hover {
+            background: #e2e8f0;
+        }
+
+        /* Table */
+        .tickets-table-container {
+            background: white;
+            border-radius: 12px;
+            overflow-x: auto;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+        }
+
+        .tickets-table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 700px;
+        }
+
+        .tickets-table th {
+            background: #f7fafc;
+            padding: 14px 16px;
+            text-align: left;
+            font-weight: 600;
+            font-size: 13px;
+            color: #4a5568;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .tickets-table td {
+            padding: 14px 16px;
+            border-bottom: 1px solid #e2e8f0;
+            color: #4a5568;
+            font-size: 13px;
+        }
+
+        .tickets-table tr:hover {
+            background: #f7fafc;
+        }
+
+        /* Badges */
+        .status-badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 500;
+        }
+
+        .status-replied {
+            background: #c6f6d5;
+            color: #22543d;
+        }
+
+        .status-escalated {
+            background: #fed7d7;
+            color: #742a2a;
+        }
+
+        .type-badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 500;
+        }
+
+        .type-product_issue { background: #bee3f8; color: #2c5282; }
+        .type-bug { background: #feebc8; color: #7b341e; }
+        .type-feature_request { background: #e9d8fd; color: #44337a; }
+        .type-invalid { background: #e2e8f0; color: #4a5568; }
+
+        .company-badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 500;
+        }
+
+        .company-hackerrank { background: #2ec86620; color: #2ec866; }
+        .company-claude { background: #7c3aed20; color: #7c3aed; }
+        .company-visa { background: #1a1f7120; color: #1a1f71; }
+
+        /* Upload Area */
+        .upload-container {
+            max-width: 500px;
+            margin: 40px auto;
+        }
+
+        .upload-area {
+            background: white;
+            border: 2px dashed #cbd5e0;
+            border-radius: 16px;
+            padding: 50px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .upload-area:hover {
+            border-color: #667eea;
+            background: #f7fafc;
+        }
+
+        .upload-area i {
+            font-size: 48px;
+            color: #667eea;
+            margin-bottom: 16px;
+        }
+
+        .upload-area h3 {
+            margin-bottom: 8px;
+            font-size: 18px;
+        }
+
+        .upload-area p {
+            color: #718096;
+            font-size: 13px;
+            margin-bottom: 20px;
+        }
+
+        .btn-primary {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 13px;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary:hover {
+            background: #5a67d8;
+        }
+
+        .upload-status {
+            margin-top: 20px;
+            padding: 12px;
+            border-radius: 8px;
+            display: none;
+        }
+
+        .upload-status.success {
+            background: #c6f6d5;
+            color: #22543d;
+            display: block;
+        }
+
+        .upload-status.error {
+            background: #fed7d7;
+            color: #742a2a;
+            display: block;
+        }
+
+        .loading-cell {
+            text-align: center;
+            padding: 40px !important;
+            color: #a0aec0;
+        }
+
+        .action-btn {
+            background: #667eea;
+            border: none;
+            color: white;
+            padding: 4px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 11px;
+        }
+
+        .action-btn:hover {
+            background: #5a67d8;
+        }
+
+        .file-input-hidden {
+            display: none;
+        }
+
+        /* Charts */
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 24px;
+        }
+
+        .chart-card {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+        }
+
+        canvas {
+            max-height: 280px;
+        }
+
+        /* Mobile */
+        @media (max-width: 1024px) {
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .sidebar {
+                transform: translateX(-100%);
+                transition: transform 0.3s;
+            }
+            .sidebar.open {
+                transform: translateX(0);
+            }
+            .main-content {
+                margin-left: 0;
+            }
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <div class="logo-section">
+                <div class="logo-icon">
+                    <i class="fas fa-robot"></i>
+                </div>
+                <div class="logo-text">Support<span>Triage</span></div>
+                <div class="logo-subtitle">Python AI Agent Results</div>
+            </div>
+
+            <div class="company-tags">
+                <div class="tag hackerrank"><i class="fab fa-hackerrank"></i><span>HackerRank</span></div>
+                <div class="tag claude"><i class="fas fa-brain"></i><span>Claude</span></div>
+                <div class="tag visa"><i class="fab fa-cc-visa"></i><span>Visa</span></div>
+            </div>
+
+            <nav class="sidebar-nav">
+                <div class="nav-item active" data-view="dashboard">
+                    <i class="fas fa-tachometer-alt"></i><span>Dashboard</span>
+                </div>
+                <div class="nav-item" data-view="tickets">
+                    <i class="fas fa-ticket-alt"></i><span>All Tickets</span>
+                </div>
+                <div class="nav-item" data-view="upload">
+                    <i class="fas fa-upload"></i><span>Load Results</span>
+                </div>
+                <div class="nav-item" data-view="analytics">
+                    <i class="fas fa-chart-line"></i><span>Analytics</span>
+                </div>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="status-indicator">
+                    <i class="fas fa-circle"></i><span>Agent Active</span>
+                </div>
+                <div class="stats-mini">
+                    <div id="miniTotal">0</div>
+                    <span>tickets processed</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <header class="main-header">
+                <div class="header-left">
+                    <h2 id="pageTitle">Dashboard</h2>
+                </div>
+                <div class="header-right">
+                    <button class="export-btn" id="exportBtn">
+                        <i class="fas fa-download"></i> Export
+                    </button>
+                    <button class="upload-csv-btn" id="uploadCsvBtn">
+                        <i class="fas fa-folder-open"></i> Load CSV
+                    </button>
+                    <input type="file" id="fileInput" class="file-input-hidden" accept=".csv">
+                </div>
+            </header>
+
+            <!-- Dashboard View -->
+            <div id="dashboardView" class="view active">
+                <div class="stats-grid">
+                    <div class="stat-card" onclick="switchView('tickets')">
+                        <div class="stat-icon" style="background: linear-gradient(135deg, #667eea, #764ba2)">
+                            <i class="fas fa-ticket-alt"></i>
+                        </div>
+                        <div class="stat-info">
+                            <h3>Total Tickets</h3>
+                            <div class="stat-value" id="totalTickets">0</div>
+                            <span>Processed</span>
+                        </div>
+                    </div>
+                    <div class="stat-card" onclick="switchView('tickets')">
+                        <div class="stat-icon" style="background: linear-gradient(135deg, #48bb78, #38a169)">
+                            <i class="fas fa-reply-all"></i>
+                        </div>
+                        <div class="stat-info">
+                            <h3>Auto-Replied</h3>
+                            <div class="stat-value" id="repliedTickets">0</div>
+                            <span>By AI</span>
+                        </div>
+                    </div>
+                    <div class="stat-card" onclick="switchView('tickets')">
+                        <div class="stat-icon" style="background: linear-gradient(135deg, #f56565, #e53e3e)">
+                            <i class="fas fa-exclamation-triangle"></i>
+                        </div>
+                        <div class="stat-info">
+                            <h3>Escalated</h3>
+                            <div class="stat-value" id="escalatedTickets">0</div>
+                            <span>Needs Review</span>
+                        </div>
+                    </div>
+                    <div class="stat-card" onclick="switchView('analytics')">
+                        <div class="stat-icon" style="background: linear-gradient(135deg, #ed8936, #dd6b20)">
+                            <i class="fas fa-chart-pie"></i>
+                        </div>
+                        <div class="stat-info">
+                            <h3>Resolution Rate</h3>
+                            <div class="stat-value" id="resolutionRate">0%</div>
+                            <span>AI Success</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="recent-tickets">
+                    <div class="section-header">
+                        <h3><i class="fas fa-clock"></i> Recent Tickets</h3>
+                        <button class="view-all-btn" onclick="switchView('tickets')">View All →</button>
+                    </div>
+                    <div class="tickets-table-container">
+                        <table class="tickets-table">
+                            <thead>
+                                <tr><th>Issue</th><th>Company</th><th>Status</th><th>Type</th><th>Product Area</th><th>Action</th></tr>
+                            </thead>
+                            <tbody id="recentTicketsBody">
+                                <tr><td colspan="6" class="loading-cell">No tickets loaded. Click "Load CSV" to load file.</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tickets View -->
+            <div id="ticketsView" class="view">
+                <div class="section-header">
+                    <h3><i class="fas fa-list"></i> All Tickets</h3>
+                    <span id="ticketCount" style="color: #718096; font-size: 13px;"></span>
+                </div>
+                <div class="tickets-table-container">
+                    <table class="tickets-table">
+                        <thead>
+                            <tr><th>#</th><th>Issue</th><th>Company</th><th>Status</th><th>Product Area</th><th>Request Type</th><th>Response</th><th>Justification</th></tr>
+                        </thead>
+                        <tbody id="allTicketsBody">
+                            <tr><td colspan="8" class="loading-cell">No data loaded. Click "Load CSV" to upload results.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Upload View -->
+            <div id="uploadView" class="view">
+                <div class="upload-container">
+                    <div class="upload-area" id="uploadArea">
+                        <i class="fas fa-cloud-upload-alt"></i>
+                        <h3>Load Results CSV</h3>
+                        <p>Upload your support_tickets_output.csv file</p>
+                        <button class="btn-primary" onclick="document.getElementById('fileInput').click()">
+                            <i class="fas fa-folder-open"></i> Choose File
+                        </button>
+                    </div>
+                    <div id="uploadStatus" class="upload-status"></div>
+                </div>
+            </div>
+
+            <!-- Analytics View -->
+            <div id="analyticsView" class="view">
+                <div class="charts-grid">
+                    <div class="chart-card">
+                        <canvas id="statusChart"></canvas>
+                    </div>
+                    <div class="chart-card">
+                        <canvas id="requestTypeChart"></canvas>
+                    </div>
+                    <div class="chart-card">
+                        <canvas id="companyChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        let ticketsData = [];
+        let charts = {};
+
+        function truncate(str, len) {
+            if (!str) return '';
+            return str.length > len ? str.substring(0, len) + '...' : str;
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function updateDashboard() {
+            const total = ticketsData.length;
+            const replied = ticketsData.filter(t => t.status === 'replied').length;
+            const escalated = ticketsData.filter(t => t.status === 'escalated').length;
+            const rate = total > 0 ? Math.round((replied / total) * 100) : 0;
+            
+            document.getElementById('totalTickets').textContent = total;
+            document.getElementById('repliedTickets').textContent = replied;
+            document.getElementById('escalatedTickets').textContent = escalated;
+            document.getElementById('resolutionRate').textContent = `${rate}%`;
+            document.getElementById('miniTotal').textContent = total;
+            document.getElementById('ticketCount').textContent = `(${total} tickets)`;
+            
+            const recentBody = document.getElementById('recentTicketsBody');
+            const recent = [...ticketsData].reverse().slice(0, 5);
+            
+            if (recent.length === 0) {
+                recentBody.innerHTML = '<tr><td colspan="6" class="loading-cell">No tickets loaded. Click "Load CSV" to load file.</td></tr>';
+            } else {
+                recentBody.innerHTML = recent.map((t, idx) => `
+                    <tr>
+                        <td title="${escapeHtml(t.issue)}">${truncate(t.issue, 55)}</td>
+                        <td><span class="company-badge company-${t.company.toLowerCase()}">${t.company}</span></td>
+                        <td><span class="status-badge status-${t.status}">${t.status}</span></td>
+                        <td><span class="type-badge type-${t.request_type}">${t.request_type}</span></td>
+                        <td>${t.product_area || 'general_support'}</td>
+                        <td><button class="action-btn" onclick="viewTicketDetails(${idx})">View</button></td>
+                    </tr>
+                `).join('');
+            }
+        }
+
+        function updateTicketsTable() {
+            const body = document.getElementById('allTicketsBody');
+            if (ticketsData.length === 0) {
+                body.innerHTML = '<tr><td colspan="8" class="loading-cell">No data loaded. Click "Load CSV" to upload results.</td></tr>';
+                return;
+            }
+            
+            body.innerHTML = ticketsData.map((t, idx) => `
+                <tr>
+                    <td>${idx + 1}</td>
+                    <td title="${escapeHtml(t.issue)}">${truncate(t.issue, 45)}</td>
+                    <td><span class="company-badge company-${t.company.toLowerCase()}">${t.company}</span></td>
+                    <td><span class="status-badge status-${t.status}">${t.status}</span></td>
+                    <td>${t.product_area || 'general_support'}</td>
+                    <td><span class="type-badge type-${t.request_type}">${t.request_type}</span></td>
+                    <td title="${escapeHtml(t.response)}">${truncate(t.response, 55)}</td>
+                    <td title="${escapeHtml(t.justification)}">${truncate(t.justification, 45)}</td>
+                </tr>
+            `).join('');
+        }
+
+        function updateAnalytics() {
+            if (!charts.status || ticketsData.length === 0) return;
+            
+            const replied = ticketsData.filter(t => t.status === 'replied').length;
+            const escalated = ticketsData.filter(t => t.status === 'escalated').length;
+            charts.status.data.datasets[0].data = [replied, escalated];
+            charts.status.update();
+            
+            const types = { product_issue: 0, bug: 0, feature_request: 0, invalid: 0 };
+            ticketsData.forEach(t => {
+                const type = (t.request_type || 'product_issue').toLowerCase();
+                if (types[type] !== undefined) types[type]++;
+                else types.product_issue++;
+            });
+            charts.requestType.data.datasets[0].data = Object.values(types);
+            charts.requestType.update();
+            
+            const companies = { HackerRank: 0, Claude: 0, Visa: 0 };
+            ticketsData.forEach(t => {
+                if (t.company === 'HackerRank') companies.HackerRank++;
+                else if (t.company === 'Claude') companies.Claude++;
+                else if (t.company === 'Visa') companies.Visa++;
+            });
+            charts.company.data.datasets[0].data = Object.values(companies);
+            charts.company.update();
+        }
+
+        function loadCSVFile(file) {
+            if (!file) return;
+            
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                Papa.parse(e.target.result, {
+                    header: true,
+                    skipEmptyLines: true,
+                    complete: function(results) {
+                        if (results.data && results.data.length > 0) {
+                            ticketsData = results.data.filter(row => row.issue && row.issue.trim());
+                            ticketsData = ticketsData.map(t => ({
+                                issue: t.issue || '',
+                                subject: t.subject || '',
+                                company: t.company || 'Unknown',
+                                response: t.response || 'No response generated',
+                                product_area: t.product_area || 'general_support',
+                                status: (t.status || 'replied').toLowerCase(),
+                                request_type: (t.request_type || 'product_issue').toLowerCase(),
+                                justification: t.justification || 'Processed by Python agent'
+                            }));
+                            
+                            updateDashboard();
+                            updateTicketsTable();
+                            updateAnalytics();
+                            
+                            const statusDiv = document.getElementById('uploadStatus');
+                            statusDiv.className = 'upload-status success';
+                            statusDiv.innerHTML = `✅ Successfully loaded ${ticketsData.length} tickets from ${file.name}`;
+                            setTimeout(() => {
+                                statusDiv.style.display = 'none';
+                                switchView('dashboard');
+                            }, 2000);
+                        } else {
+                            const statusDiv = document.getElementById('uploadStatus');
+                            statusDiv.className = 'upload-status error';
+                            statusDiv.innerHTML = '❌ No valid tickets found in CSV file';
+                            setTimeout(() => {
+                                statusDiv.style.display = 'none';
+                            }, 3000);
+                        }
+                    },
+                    error: function(error) {
+                        const statusDiv = document.getElementById('uploadStatus');
+                        statusDiv.className = 'upload-status error';
+                        statusDiv.innerHTML = '❌ Error parsing CSV: ' + error.message;
+                        setTimeout(() => {
+                            statusDiv.style.display = 'none';
+                        }, 3000);
+                    }
+                });
+            };
+            reader.readAsText(file);
+        }
+
+        function initializeCharts() {
+            const ctx1 = document.getElementById('statusChart')?.getContext('2d');
+            const ctx2 = document.getElementById('requestTypeChart')?.getContext('2d');
+            const ctx3 = document.getElementById('companyChart')?.getContext('2d');
+            
+            if (ctx1) {
+                charts.status = new Chart(ctx1, {
+                    type: 'doughnut',
+                    data: { labels: ['Replied', 'Escalated'], datasets: [{ data: [0, 0], backgroundColor: ['#48bb78', '#f56565'] }] },
+                    options: { responsive: true, plugins: { legend: { position: 'bottom' }, title: { display: true, text: 'Ticket Status' } } }
+                });
+            }
+            
+            if (ctx2) {
+                charts.requestType = new Chart(ctx2, {
+                    type: 'bar',
+                    data: { labels: ['Product Issue', 'Bug', 'Feature Request', 'Invalid'], datasets: [{ data: [0, 0, 0, 0], backgroundColor: '#667eea', borderRadius: 6 }] },
+                    options: { responsive: true, plugins: { legend: { display: false }, title: { display: true, text: 'Request Types' } } }
+                });
+            }
+            
+            if (ctx3) {
+                charts.company = new Chart(ctx3, {
+                    type: 'pie',
+                    data: { labels: ['HackerRank', 'Claude', 'Visa'], datasets: [{ data: [0, 0, 0], backgroundColor: ['#2ec866', '#7c3aed', '#1a1f71'] }] },
+                    options: { responsive: true, plugins: { legend: { position: 'bottom' }, title: { display: true, text: 'By Company' } } }
+                });
+            }
+        }
+
+        function switchView(viewName) {
+            document.querySelectorAll('.nav-item').forEach(nav => nav.classList.remove('active'));
+            document.querySelector(`.nav-item[data-view="${viewName}"]`).classList.add('active');
+            document.querySelectorAll('.view').forEach(view => view.classList.remove('active'));
+            document.getElementById(`${viewName}View`).classList.add('active');
+            
+            const titles = { dashboard: 'Dashboard', tickets: 'All Tickets', upload: 'Load Results', analytics: 'Analytics' };
+            document.getElementById('pageTitle').textContent = titles[viewName] || 'Dashboard';
+        }
+
+        function viewTicketDetails(index) {
+            const ticket = ticketsData[index];
+            if (ticket) {
+                alert(`📋 TICKET DETAILS\n\nIssue: ${ticket.issue}\nSubject: ${ticket.subject || 'N/A'}\nCompany: ${ticket.company}\nStatus: ${ticket.status}\nType: ${ticket.request_type}\nProduct Area: ${ticket.product_area}\n\nResponse: ${ticket.response}\n\nJustification: ${ticket.justification}`);
+            }
+        }
+
+        function exportResults() {
+            if (ticketsData.length === 0) {
+                alert('No data to export. Load a CSV file first.');
+                return;
+            }
+            
+            const headers = ['Issue', 'Subject', 'Company', 'Response', 'Product Area', 'Status', 'Request Type', 'Justification'];
+            const csvRows = [headers.join(',')];
+            
+            ticketsData.forEach(t => {
+                const row = [
+                    `"${(t.issue || '').replace(/"/g, '""')}"`,
+                    `"${(t.subject || '').replace(/"/g, '""')}"`,
+                    `"${t.company}"`,
+                    `"${t.response.replace(/"/g, '""')}"`,
+                    `"${t.product_area}"`,
+                    `"${t.status}"`,
+                    `"${t.request_type}"`,
+                    `"${(t.justification || '').replace(/"/g, '""')}"`
+                ];
+                csvRows.push(row.join(','));
+            });
+            
+            const blob = new Blob([csvRows.join('\n')], { type: 'text/csv' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = `support_triage_export_${new Date().toISOString().slice(0, 19)}.csv`;
+            link.click();
+            URL.revokeObjectURL(link.href);
+        }
+
+        // Event Listeners
+        document.addEventListener('DOMContentLoaded', () => {
+            initializeCharts();
+            
+            document.querySelectorAll('.nav-item').forEach(item => {
+                item.addEventListener('click', () => switchView(item.dataset.view));
+            });
+            
+            document.getElementById('exportBtn')?.addEventListener('click', exportResults);
+            document.getElementById('uploadCsvBtn')?.addEventListener('click', () => {
+                document.getElementById('fileInput').click();
+            });
+            document.getElementById('fileInput')?.addEventListener('change', (e) => {
+                if (e.target.files[0]) loadCSVFile(e.target.files[0]);
+            });
+            
+            const uploadArea = document.getElementById('uploadArea');
+            if (uploadArea) {
+                uploadArea.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                    uploadArea.style.borderColor = '#667eea';
+                });
+                uploadArea.addEventListener('dragleave', () => {
+                    uploadArea.style.borderColor = '#cbd5e0';
+                });
+                uploadArea.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    uploadArea.style.borderColor = '#cbd5e0';
+                    if (e.dataTransfer.files[0]) loadCSVFile(e.dataTransfer.files[0]);
+                });
+            }
+        });
+
+        window.switchView = switchView;
+        window.viewTicketDetails = viewTicketDetails;
+    </script>
+</body>
+</html>
